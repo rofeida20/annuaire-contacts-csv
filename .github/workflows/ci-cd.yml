@@ -10,7 +10,7 @@ permissions:
   packages: write
 
 env:
-  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/annuaire-contacts-csv
+  IMAGE_NAME: ghcr.io/rofeida20/annuaire-contacts-csv
 
 jobs:
   build-test-deploy:
@@ -18,51 +18,56 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. GET SOURCE CODE
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 1. BUILD
+      # 2. BUILD DOCKER IMAGE
       - name: Build Docker image
-        run: docker build -t $IMAGE_NAME:latest .
+        run: docker build -t ${{ env.IMAGE_NAME }}:latest .
 
-      # 2. TEST
+      # 3. SET UP PYTHON
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
+      # 4. INSTALL DEPENDENCIES
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      # 5. RUN TESTS
       - name: Run tests
         run: pytest -v
 
-      # 3. PUBLISH IMAGE TO GHCR
+      # 6. LOGIN TO GITHUB CONTAINER REGISTRY
       - name: Login to GHCR
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
+      # 7. PUSH DOCKER IMAGE
       - name: Push Docker image
-        run: |
-          docker push $IMAGE_NAME:latest
+        run: docker push ${{ env.IMAGE_NAME }}:latest
 
-      # 4. DEPLOY AND CHECK
+      # 8. PREPARE PERSISTENT DATA FILE
       - name: Prepare persistent data file
         run: |
           mkdir -p data
           cp contacts.csv data/contacts.csv
 
-     - name: Pull and run container
+      # 9. PULL AND RUN CONTAINER
+      - name: Pull and run container
         run: |
-          docker pull $IMAGE_NAME:latest
+          docker pull ${{ env.IMAGE_NAME }}:latest
           docker run -d --name contacts-app \
             -p 5000:5000 \
             -v "$PWD/data/contacts.csv:/app/contacts.csv" \
-            $IMAGE_NAME:latest
+            ${{ env.IMAGE_NAME }}:latest
 
+      # 10. CHECK APPLICATION
       - name: Check application
         run: |
-          for i in {1..15}; do
+          for i in $(seq 1 15); do
             if curl --fail --silent http://127.0.0.1:5000/; then
               echo "Application is running!"
               exit 0
@@ -71,13 +76,5 @@ jobs:
             sleep 2
           done
           echo "Application failed to start"
-          docker logs contacts-app
-          exit 1
-            fi
-            echo "Waiting for application..."
-            sleep 2
-          done
-          echo "Application failed to start. Container logs:"
-          docker ps -a
           docker logs contacts-app
           exit 1
