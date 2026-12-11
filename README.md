@@ -59,3 +59,27 @@ https://github.com/rofeida20/annuaire-contacts-csv
 - Erreur dans la commande Docker Build : ajout du chemin courant ".".
 - Vérification de la persistance des données : utilisation d'un volume Docker.
 - Configuration du pipeline : séparation des étapes Build, Test et Deploy.
+- 8. Exécution de l'application avec Docker
+
+Pour télécharger l'image Docker :
+
+docker pull ghcr.io/rofeida20/annuaire-contacts-csv:latest
+
+Pour lancer le conteneur :
+
+docker run -d -p 5000:5000 --name contacts-app ghcr.io/rofeida20/annuaire-contacts-csv:latest
+
+Pour accéder à l'application :
+
+http://localhost:5000
+
+9. Docker Registry
+
+L'image Docker est publiée sur GitHub Container Registry (GHCR).
+
+Image :
+"ghcr.io/rofeida20/annuaire-contacts-csv:latest"
+
+10. Conclusion
+
+Ce projet nous a permis de mettre en pratique les concepts DevOps à travers la conteneurisation avec Docker et l'automatisation CI/CD avec GitHub Actions.
