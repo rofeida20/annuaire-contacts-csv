@@ -13,58 +13,76 @@ env:
   IMAGE_NAME: ghcr.io/rofeida20/annuaire-contacts-csv
 
 jobs:
-  build-test-deploy:
-    name: Build, Test and Deploy
+
+  # STAGE 1: BUILD AND PUSH
+  build:
+    name: Build and Push Docker Image
     runs-on: ubuntu-latest
 
     steps:
-      # 1. GET SOURCE CODE
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. BUILD DOCKER IMAGE
       - name: Build Docker image
         run: docker build -t ${{ env.IMAGE_NAME }}:latest .
 
-      # 3. SET UP PYTHON
+      - name: Login to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Push Docker image
+        run: docker push ${{ env.IMAGE_NAME }}:latest
+
+  # STAGE 2: TEST
+  test:
+    name: Run Pytest
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      # 4. INSTALL DEPENDENCIES
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      # 5. RUN TESTS
       - name: Run tests
         run: pytest -v
 
-      # 6. LOGIN TO GITHUB CONTAINER REGISTRY
+  # STAGE 3: DEPLOY
+  deploy:
+    name: Deploy Docker Container
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Login to GHCR
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      # 7. PUSH DOCKER IMAGE
-      - name: Push Docker image
-        run: docker push ${{ env.IMAGE_NAME }}:latest
+      - name: Pull Docker image
+        run: docker pull ${{ env.IMAGE_NAME }}:latest
 
-      # 8. PREPARE PERSISTENT DATA FILE
       - name: Prepare persistent data file
         run: |
           mkdir -p data
           cp contacts.csv data/contacts.csv
 
-      # 9. PULL AND RUN CONTAINER
-      - name: Pull and run container
+      - name: Run container
         run: |
-          docker pull ${{ env.IMAGE_NAME }}:latest
           docker run -d --name contacts-app \
             -p 5000:5000 \
             -v "$PWD/data/contacts.csv:/app/contacts.csv" \
             ${{ env.IMAGE_NAME }}:latest
 
-      # 10. CHECK APPLICATION
       - name: Check application
         run: |
           for i in $(seq 1 15); do
@@ -72,9 +90,9 @@ jobs:
               echo "Application is running!"
               exit 0
             fi
-            echo "Waiting for application..."
             sleep 2
           done
+
           echo "Application failed to start"
           docker logs contacts-app
           exit 1
