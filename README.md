@@ -83,3 +83,12 @@ Image :
 10. Conclusion
 
 Ce projet nous a permis de mettre en pratique les concepts DevOps à travers la conteneurisation avec Docker et l'automatisation CI/CD avec GitHub Actions.
+11. Captures d'écran
+
+Image Docker publiée sur GHCR
+
+"Docker Image" (screenshots/docker-image.png)
+
+Pipeline CI/CD réussi
+
+"Pipeline Success" (screenshots/pipeline-success.png)
